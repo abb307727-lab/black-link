@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="th">
 <head>
@@ -48,15 +49,13 @@ a{color:#9ec5ff;overflow-wrap:anywhere}
 </div>
 <div class="status" id="controllerStatus">ยังไม่เชื่อมต่อ</div>
 <div id="controls" class="hidden">
-<input id="message" placeholder="พิมพ์ข้อความถึงอีกเครื่อง">
+<input id="message" maxlength="300" placeholder="พิมพ์ข้อความถึงอีกเครื่อง">
 <button id="sendMessage">ส่งข้อความ</button>
 <div class="grid">
-<button data-cmd="sound">ส่งเสียงแจ้งเตือน</button>
+<button data-cmd="alert">ส่งเสียงแจ้งเตือน</button>
 <button data-cmd="vibrate">สั่น 3 ครั้ง</button>
-<button data-cmd="torch">เปิด/ปิดไฟฉาย*</button>
 <button data-cmd="game">เริ่มมินิเกม</button>
 </div>
-<p class="muted">*ไฟฉายรองรับเฉพาะบางอุปกรณ์</p>
 </div>
 </section>
 
@@ -66,7 +65,6 @@ a{color:#9ec5ff;overflow-wrap:anywhere}
 <button id="consent">ยินยอมและเข้าร่วม</button>
 <div class="status" id="receiverStatus">ยังไม่ได้ยินยอม</div>
 <div id="receiverTools" class="hidden">
-<button class="secondary" id="enableTorch">อนุญาตใช้งานไฟฉาย</button>
 <button class="secondary" id="stopSound">หยุดเสียง</button>
 <button class="secondary" id="leave">ยกเลิกความยินยอม / ออกจากห้อง</button>
 <div class="status" id="incoming">รอคำสั่ง…</div>
@@ -85,16 +83,28 @@ a{color:#9ec5ff;overflow-wrap:anywhere}
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 let room=params.get('room')||'';
-let ws=null,consented=false,torchTrack=null,torchOn=false,taps=0;
+let ws=null,consented=false;
 let audioContext=null,activeOscillator=null,stopTimer=null;
+let taps=0;
 
-const randomRoom=()=>crypto.getRandomValues(new Uint8Array(12)).reduce((s,b)=>s+b.toString(16).padStart(2,'0'),'');
-function show(which){['start','controller','receiver'].forEach(x=>$(x).classList.toggle('hidden',x!==which))}
+const randomRoom=()=>crypto.getRandomValues(new Uint8Array(12))
+.reduce((s,b)=>s+b.toString(16).padStart(2,'0'),'');
+function show(which){
+ ['start','controller','receiver'].forEach(x=>
+  $(x).classList.toggle('hidden',x!==which)
+ );
+}
 
 function stopSound(){
  if(stopTimer){clearTimeout(stopTimer);stopTimer=null}
- if(activeOscillator){try{activeOscillator.stop()}catch{}activeOscillator=null}
- if(audioContext){try{audioContext.close()}catch{}audioContext=null}
+ if(activeOscillator){
+  try{activeOscillator.stop()}catch{}
+  activeOscillator=null;
+ }
+ if(audioContext){
+  try{audioContext.close()}catch{}
+  audioContext=null;
+ }
 }
 
 function playAlert(){
@@ -110,8 +120,9 @@ function playAlert(){
    const g=audioContext.createGain();
    activeOscillator=o;
    o.frequency.value=660;
-   g.gain.value=0.15;
-   o.connect(g);g.connect(audioContext.destination);
+   g.gain.value=0.12;
+   o.connect(g);
+   g.connect(audioContext.destination);
    o.start();
    o.stop(audioContext.currentTime+0.2);
    o.onended=()=>{
@@ -129,32 +140,60 @@ function playAlert(){
 }
 
 function wsConnect(server,role){
- if(!/^wss?:\/\//.test(server))throw new Error('กรุณาใส่ URL เซิร์ฟเวอร์ให้ถูกต้อง');
+ if(!/^wss?:\/\//.test(server))
+  throw new Error('กรุณาใส่ URL เซิร์ฟเวอร์ให้ถูกต้อง');
+
+ if(ws)ws.close();
  ws=new WebSocket(server);
+
  ws.onopen=()=>{
   ws.send(JSON.stringify({type:'join',room,role}));
-  if(role==='controller')$('controllerStatus').textContent='เชื่อมต่อแล้ว กำลังรออีกเครื่อง';
-  else $('receiverStatus').textContent='เชื่อมต่อแล้ว';
+  if(role==='controller')
+   $('controllerStatus').textContent='เชื่อมต่อแล้ว กำลังรออีกเครื่อง';
+  else
+   $('receiverStatus').textContent='เชื่อมต่อแล้ว';
  };
+
  ws.onmessage=e=>{
-  let d;try{d=JSON.parse(e.data)}catch{return}
-  if(d.type==='status'&&role==='controller'){
-   $('controllerStatus').textContent=d.message;
-   if(d.online)$('controls').classList.remove('hidden');
+  let d;
+  try{d=JSON.parse(e.data)}catch{return}
+
+  if(d.type==='status'){
+   if(role==='controller'){
+    $('controllerStatus').textContent=d.message;
+    $('controls').classList.toggle('hidden',!d.online);
+   }else{
+    $('receiverStatus').textContent=d.message;
+   }
   }
-  if(role==='receiver'&&d.type==='command'&&consented)handleCommand(d.command);
+
+  if(d.type==='error'){
+   if(role==='receiver')$('receiverStatus').textContent=d.message;
+   else $('controllerStatus').textContent=d.message;
+  }
+
+  if(role==='receiver'&&d.type==='command'&&consented)
+   handleCommand(d.command);
  };
+
  ws.onclose=()=>{
-  if(role==='controller')$('controllerStatus').textContent='การเชื่อมต่อขาดหาย';
-  else $('receiverStatus').textContent='การเชื่อมต่อขาดหาย';
+  if(role==='controller'){
+   $('controllerStatus').textContent='การเชื่อมต่อขาดหาย';
+   $('controls').classList.add('hidden');
+  }else{
+   $('receiverStatus').textContent='การเชื่อมต่อขาดหาย';
+  }
  };
+
  ws.onerror=()=>{
-  if(role==='controller')$('controllerStatus').textContent='เชื่อมต่อไม่สำเร็จ';
+  if(role==='controller')
+   $('controllerStatus').textContent='เชื่อมต่อไม่สำเร็จ';
  };
 }
 
 $('makeRoom').onclick=()=>{
- room=randomRoom();show('controller');
+ room=randomRoom();
+ show('controller');
  $('roomInfo').textContent='รหัสห้อง: '+room;
 };
 
@@ -165,6 +204,7 @@ $('joinView').onclick=()=>{
   $('consent').disabled=true;
  }else{
   $('receiverIntro').textContent='ห้อง: '+room+' — กดยินยอมเมื่อพร้อมเท่านั้น';
+  $('consent').disabled=false;
  }
 };
 
@@ -175,10 +215,13 @@ $('connectController').onclick=()=>{
   const u=new URL(location.href);
   u.searchParams.set('room',room);
   u.searchParams.set('server',server);
+  u.searchParams.set('role','receiver');
   $('inviteLink').href=u.href;
   $('inviteLink').textContent=u.href;
   $('inviteArea').classList.remove('hidden');
- }catch(e){$('controllerStatus').textContent=e.message}
+ }catch(e){
+  $('controllerStatus').textContent=e.message;
+ }
 };
 
 $('copyInvite').onclick=async()=>{
@@ -193,24 +236,28 @@ $('copyInvite').onclick=async()=>{
 $('consent').onclick=()=>{
  if(!room)return;
  const server=params.get('server');
- if(!server){$('receiverStatus').textContent='ไม่พบที่อยู่เซิร์ฟเวอร์';return}
+ if(!server){
+  $('receiverStatus').textContent='ไม่พบที่อยู่เซิร์ฟเวอร์';
+  return;
+ }
+
  consented=true;
- show('receiver');
  $('receiverTools').classList.remove('hidden');
  $('consent').disabled=true;
  $('receiverStatus').textContent='คุณยินยอมแล้ว กำลังเชื่อมต่อ';
+
  try{wsConnect(server,'receiver')}
- catch(e){$('receiverStatus').textContent=e.message}
+ catch(e){
+  consented=false;
+  $('receiverStatus').textContent=e.message;
+  $('consent').disabled=false;
+ }
 };
 
-$('leave').onclick=async()=>{
+$('leave').onclick=()=>{
  consented=false;
  stopSound();
  if(navigator.vibrate)navigator.vibrate(0);
- if(torchTrack){
-  try{torchTrack.stop()}catch{}
-  torchTrack=null;
- }
  if(ws){ws.close();ws=null}
  $('receiverTools').classList.add('hidden');
  $('consent').disabled=false;
@@ -232,55 +279,40 @@ function send(command){
 
 $('sendMessage').onclick=()=>{
  const t=$('message').value.trim();
- if(t)send({action:'message',text:t.slice(0,300)});
+ if(t){
+  send({action:'message',text:t.slice(0,300)});
+  $('message').value='';
+ }
 };
 
 document.querySelectorAll('[data-cmd]').forEach(b=>{
  b.onclick=()=>send({action:b.dataset.cmd});
 });
 
-async function handleCommand(c){
+function handleCommand(c){
  if(!c||typeof c.action!=='string')return;
 
  if(c.action==='message'){
   $('incoming').textContent='ข้อความ: '+String(c.text||'').slice(0,300);
  }
 
- if(c.action==='sound')playAlert();
+ if(c.action==='alert')playAlert();
 
  if(c.action==='vibrate'){
   if(navigator.vibrate){
    navigator.vibrate([250,180,250,180,250]);
-   $('incoming').textContent='สั่น 3 ครั้งแล้ว';
-  }else $('incoming').textContent='อุปกรณ์นี้ไม่รองรับการสั่น';
- }
-
- if(c.action==='torch'){
-  if(torchTrack){
-   torchOn=!torchOn;
-   try{
-    await torchTrack.applyConstraints({advanced:[{torch:torchOn}]});
-   }catch{
-    $('incoming').textContent='อุปกรณ์นี้ควบคุมไฟฉายไม่ได้';
-   }
-  }else $('incoming').textContent='กรุณาอนุญาตใช้งานไฟฉายก่อน';
+   $('incoming').textContent='ส่งคำสั่งสั่นแล้ว';
+  }else{
+   $('incoming').textContent='อุปกรณ์นี้ไม่รองรับการสั่น';
+  }
  }
 
  if(c.action==='game'){
   $('gameArea').classList.remove('hidden');
-  taps=0;$('gameCount').textContent='0 / 5';
+  taps=0;
+  $('gameCount').textContent='0 / 5';
  }
 }
-
-$('enableTorch').onclick=async()=>{
- try{
-  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
-  torchTrack=stream.getVideoTracks()[0];
-  $('receiverStatus').textContent='อนุญาตกล้องแล้ว';
- }catch{
-  $('receiverStatus').textContent='ไม่ได้รับอนุญาตกล้องหรืออุปกรณ์ไม่รองรับ';
- }
-};
 
 $('gameTap').onclick=()=>{
  taps++;
@@ -293,7 +325,9 @@ $('gameTap').onclick=()=>{
 
 if(params.get('role')==='receiver'){
  show('receiver');
- $('receiverIntro').textContent=room?'ห้อง: '+room+' — กดยินยอมเมื่อพร้อมเท่านั้น':'ไม่พบรหัสห้อง';
+ $('receiverIntro').textContent=room
+  ?'ห้อง: '+room+' — กดยินยอมเมื่อพร้อมเท่านั้น'
+  :'ไม่พบรหัสห้อง';
  $('consent').disabled=!room;
 }
 </script>
