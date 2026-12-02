@@ -1,21 +1,34 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BLACK LINK</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#090d16;color:#eef2ff;font-family:system-ui,sans-serif}
-main{max-width:680px;margin:28px auto;padding:18px}.panel{background:#141c2b;border:1px solid #2a3850;border-radius:18px;padding:20px;margin:14px 0}
-h1{margin:0 0 6px;font-size:30px;letter-spacing:2px}.muted{color:#aab7ce;font-size:14px}
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#090d16;color:#eef2ff;font-family:system-ui,sans-serif}
+main{max-width:680px;margin:28px auto;padding:18px}
+.panel{background:#141c2b;border:1px solid #2a3850;border-radius:18px;padding:20px;margin:14px 0}
+h1{margin:0 0 6px;font-size:30px;letter-spacing:2px}
+.muted{color:#aab7ce;font-size:14px}
 input,button{font:inherit;border-radius:12px;padding:12px;border:1px solid #3b4b67;width:100%;margin:7px 0}
-input{background:#0c1422;color:#fff}button{background:#3159a8;color:#fff;border:0;font-weight:650;cursor:pointer}button.secondary{background:#26344a}button:disabled{opacity:.45}
-.hidden{display:none}.status{padding:10px;border-radius:10px;background:#0c1422;margin:10px 0;overflow-wrap:anywhere}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid button{margin:0}
-a{color:#9ec5ff;overflow-wrap:anywhere}.warn{color:#ffd38b}.ok{color:#9ce7b0}
+input{background:#0c1422;color:#fff}
+button{background:#3159a8;color:#fff;border:0;font-weight:650}
+button.secondary{background:#26344a}
+button:disabled{opacity:.45}
+.hidden{display:none}
+.status{padding:10px;border-radius:10px;background:#0c1422;margin:10px 0;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid button{margin:0}
+a{color:#9ec5ff;overflow-wrap:anywhere}
 </style>
 </head>
-<body><main>
-<h1>BLACK LINK</h1><div class="muted">เชื่อมต่อสองเครื่องด้วยความยินยอม</div>
+<body>
+<main>
+<h1>BLACK LINK</h1>
+<div class="muted">เชื่อมต่อสองเครื่องด้วยความยินยอม</div>
+
 <section class="panel" id="start">
 <h2>เริ่มใช้งาน</h2>
 <p class="muted">เลือกบทบาทของเครื่องนี้</p>
@@ -25,12 +38,12 @@ a{color:#9ec5ff;overflow-wrap:anywhere}.warn{color:#ffd38b}.ok{color:#9ce7b0}
 
 <section class="panel hidden" id="controller">
 <h2>เครื่องควบคุม</h2>
-<div class="status" id="roomInfo">กำลังสร้างห้อง…</div>
-<label class="muted">ที่อยู่เซิร์ฟเวอร์ WebSocket (เช่น wss://ชื่อบริการ.onrender.com)</label>
-<input id="serverInput" placeholder="wss://your-server.onrender.com">
+<div class="status" id="roomInfo"></div>
+<label class="muted">ที่อยู่เซิร์ฟเวอร์ WebSocket</label>
+<input id="serverInput" placeholder="wss://ชื่อบริการ.onrender.com">
 <button id="connectController">เชื่อมต่อเซิร์ฟเวอร์</button>
 <div id="inviteArea" class="hidden">
-<div class="status">ลิงก์เชิญ: <a id="inviteLink" target="_blank" rel="noopener"></a></div>
+<div class="status">ลิงก์เชิญ: <a id="inviteLink"></a></div>
 <button id="copyInvite">คัดลอกลิงก์เชิญ</button>
 </div>
 <div class="status" id="controllerStatus">ยังไม่เชื่อมต่อ</div>
@@ -42,7 +55,8 @@ a{color:#9ec5ff;overflow-wrap:anywhere}.warn{color:#ffd38b}.ok{color:#9ce7b0}
 <button data-cmd="vibrate">สั่น 3 ครั้ง</button>
 <button data-cmd="torch">เปิด/ปิดไฟฉาย*</button>
 <button data-cmd="game">เริ่มมินิเกม</button>
-</div><p class="muted">*ไฟฉายรองรับเฉพาะบางอุปกรณ์และเบราว์เซอร์</p>
+</div>
+<p class="muted">*ไฟฉายรองรับเฉพาะบางอุปกรณ์</p>
 </div>
 </section>
 
@@ -52,51 +66,236 @@ a{color:#9ec5ff;overflow-wrap:anywhere}.warn{color:#ffd38b}.ok{color:#9ce7b0}
 <button id="consent">ยินยอมและเข้าร่วม</button>
 <div class="status" id="receiverStatus">ยังไม่ได้ยินยอม</div>
 <div id="receiverTools" class="hidden">
-<button class="secondary" id="enableTorch">อนุญาตใช้งานไฟฉาย (ถ้ารองรับ)</button>
-<button class="secondary" id="leave">ยกเลิกการยินยอม / ออกจากห้อง</button>
+<button class="secondary" id="enableTorch">อนุญาตใช้งานไฟฉาย</button>
+<button class="secondary" id="stopSound">หยุดเสียง</button>
+<button class="secondary" id="leave">ยกเลิกความยินยอม / ออกจากห้อง</button>
 <div class="status" id="incoming">รอคำสั่ง…</div>
-<div id="gameArea" class="hidden"><p>มินิเกม: กดปุ่มให้ได้ 5 ครั้ง!</p><button id="gameTap">กดเลย</button><div id="gameCount">0 / 5</div></div>
+<div id="gameArea" class="hidden">
+<p>มินิเกม: กดปุ่มให้ได้ 5 ครั้ง!</p>
+<button id="gameTap">กดเลย</button>
+<div id="gameCount">0 / 5</div>
+</div>
 </div>
 </section>
-<p class="muted">ความเป็นส่วนตัว: ผู้รับต้องกดยินยอมเอง และยกเลิกได้ตลอดเวลา เว็บไซต์นี้ไม่สามารถเข้าถึงหรือควบคุมโทรศัพท์ทั้งหมดได้</p>
+
+<p class="muted">ผู้รับต้องกดยินยอมเอง และยกเลิกได้ตลอดเวลา เว็บไซต์นี้ไม่สามารถควบคุมโทรศัพท์ทั้งหมดได้</p>
 </main>
+
 <script>
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
-let room=params.get('room')||'', ws=null, consented=false, torchTrack=null, torchOn=false, taps=0;
+let room=params.get('room')||'';
+let ws=null,consented=false,torchTrack=null,torchOn=false,taps=0;
+let audioContext=null,activeOscillator=null,stopTimer=null;
+
 const randomRoom=()=>crypto.getRandomValues(new Uint8Array(12)).reduce((s,b)=>s+b.toString(16).padStart(2,'0'),'');
 function show(which){['start','controller','receiver'].forEach(x=>$(x).classList.toggle('hidden',x!==which))}
-function wsConnect(server, role){
-  if(!/^wss?:\/\//.test(server)) throw new Error('กรุณาใส่ที่อยู่เซิร์ฟเวอร์ ws:// หรือ wss://');
-  ws=new WebSocket(server);
-  ws.onopen=()=>{ws.send(JSON.stringify({type:'join',room,role})); if(role==='controller') $('controllerStatus').textContent='เชื่อมต่อแล้ว กำลังรออีกเครื่อง'; else $('receiverStatus').textContent='เชื่อมต่อแล้ว — ยินยอมอยู่';};
-  ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}
-    if(d.type==='status') { if(role==='controller') {$('controllerStatus').textContent=d.message; if(d.online) $('controls').classList.remove('hidden');} }
-    if(role==='receiver' && d.type==='command' && consented) handleCommand(d.command);
-  };
-  ws.onclose=()=>{if(role==='controller') $('controllerStatus').textContent='การเชื่อมต่อขาดหาย'; else $('receiverStatus').textContent='การเชื่อมต่อขาดหาย';};
-  ws.onerror=()=>{if(role==='controller') $('controllerStatus').textContent='เชื่อมต่อไม่สำเร็จ ตรวจสอบ URL เซิร์ฟเวอร์';};
+
+function stopSound(){
+ if(stopTimer){clearTimeout(stopTimer);stopTimer=null}
+ if(activeOscillator){try{activeOscillator.stop()}catch{}activeOscillator=null}
+ if(audioContext){try{audioContext.close()}catch{}audioContext=null}
 }
-$('makeRoom').onclick=()=>{room=randomRoom();show('controller');$('roomInfo').textContent='รหัสห้อง: '+room;};
-$('joinView').onclick=()=>{show('receiver'); if(!room){$('receiverIntro').textContent='ไม่พบรหัสห้อง กรุณาเปิดลิงก์เชิญจากเครื่องควบคุม';$('consent').disabled=true;}else $('receiverIntro').textContent='ห้อง: '+room+' — กดยินยอมเมื่อพร้อมเท่านั้น';};
-$('connectController').onclick=()=>{
- const server=$('serverInput').value.trim();try{wsConnect(server,'controller');const u=new URL(location.href);u.searchParams.set('room',room);u.searchParams.set('server',server);u.searchParams.delete('role');$('inviteLink').href=u.href;$('inviteLink').textContent=u.href;$('inviteArea').classList.remove('hidden');}catch(e){$('controllerStatus').textContent=e.message;}
+
+function playAlert(){
+ stopSound();
+ try{
+  audioContext=new AudioContext();
+  let count=0;
+  function beep(){
+   if(!audioContext||!consented)return;
+   if(count>=3){stopSound();return}
+   count++;
+   const o=audioContext.createOscillator();
+   const g=audioContext.createGain();
+   activeOscillator=o;
+   o.frequency.value=660;
+   g.gain.value=0.15;
+   o.connect(g);g.connect(audioContext.destination);
+   o.start();
+   o.stop(audioContext.currentTime+0.2);
+   o.onended=()=>{
+    if(activeOscillator===o)activeOscillator=null;
+    if(count<3)stopTimer=setTimeout(beep,180);
+    else stopSound();
+   };
+  }
+  beep();
+  $('incoming').textContent='กำลังส่งเสียงแจ้งเตือน';
+ }catch{
+  stopSound();
+  $('incoming').textContent='เบราว์เซอร์ไม่อนุญาตเสียง';
+ }
+}
+
+function wsConnect(server,role){
+ if(!/^wss?:\/\//.test(server))throw new Error('กรุณาใส่ URL เซิร์ฟเวอร์ให้ถูกต้อง');
+ ws=new WebSocket(server);
+ ws.onopen=()=>{
+  ws.send(JSON.stringify({type:'join',room,role}));
+  if(role==='controller')$('controllerStatus').textContent='เชื่อมต่อแล้ว กำลังรออีกเครื่อง';
+  else $('receiverStatus').textContent='เชื่อมต่อแล้ว';
+ };
+ ws.onmessage=e=>{
+  let d;try{d=JSON.parse(e.data)}catch{return}
+  if(d.type==='status'&&role==='controller'){
+   $('controllerStatus').textContent=d.message;
+   if(d.online)$('controls').classList.remove('hidden');
+  }
+  if(role==='receiver'&&d.type==='command'&&consented)handleCommand(d.command);
+ };
+ ws.onclose=()=>{
+  if(role==='controller')$('controllerStatus').textContent='การเชื่อมต่อขาดหาย';
+  else $('receiverStatus').textContent='การเชื่อมต่อขาดหาย';
+ };
+ ws.onerror=()=>{
+  if(role==='controller')$('controllerStatus').textContent='เชื่อมต่อไม่สำเร็จ';
+ };
+}
+
+$('makeRoom').onclick=()=>{
+ room=randomRoom();show('controller');
+ $('roomInfo').textContent='รหัสห้อง: '+room;
 };
-$('copyInvite').onclick=async()=>{try{await navigator.clipboard.writeText($('inviteLink').href);$('copyInvite').textContent='คัดลอกแล้ว';}catch{$('copyInvite').textContent='คัดลอกไม่ได้ กรุณาคัดลอกลิงก์ด้านบน';}};
-$('consent').onclick=()=>{if(!room)return;consented=true;show('receiver');$('receiverTools').classList.remove('hidden');$('consent').disabled=true;$('receiverStatus').textContent='คุณยินยอมแล้ว — กำลังเชื่อมต่อ';const server=params.get('server');if(!server){$('receiverStatus').textContent='ลิงก์นี้ไม่มีที่อยู่เซิร์ฟเวอร์';return;}try{wsConnect(server,'receiver')}catch(e){$('receiverStatus').textContent=e.message;}};
-$('leave').onclick=()=>{consented=false;if(ws){ws.close();ws=null;}$('receiverTools').classList.add('hidden');$('consent').disabled=false;$('receiverStatus').textContent='ยกเลิกการยินยอมแล้ว';};
-function send(command){if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'command',command}));}
-$('sendMessage').onclick=()=>send({action:'message',text:$('message').value.slice(0,300)});
-document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>send({action:b.dataset.cmd}));
+
+$('joinView').onclick=()=>{
+ show('receiver');
+ if(!room){
+  $('receiverIntro').textContent='ไม่พบรหัสห้อง กรุณาเปิดลิงก์เชิญ';
+  $('consent').disabled=true;
+ }else{
+  $('receiverIntro').textContent='ห้อง: '+room+' — กดยินยอมเมื่อพร้อมเท่านั้น';
+ }
+};
+
+$('connectController').onclick=()=>{
+ const server=$('serverInput').value.trim();
+ try{
+  wsConnect(server,'controller');
+  const u=new URL(location.href);
+  u.searchParams.set('room',room);
+  u.searchParams.set('server',server);
+  $('inviteLink').href=u.href;
+  $('inviteLink').textContent=u.href;
+  $('inviteArea').classList.remove('hidden');
+ }catch(e){$('controllerStatus').textContent=e.message}
+};
+
+$('copyInvite').onclick=async()=>{
+ try{
+  await navigator.clipboard.writeText($('inviteLink').href);
+  $('copyInvite').textContent='คัดลอกแล้ว';
+ }catch{
+  $('copyInvite').textContent='คัดลอกไม่ได้ กรุณาคัดลอกลิงก์เอง';
+ }
+};
+
+$('consent').onclick=()=>{
+ if(!room)return;
+ const server=params.get('server');
+ if(!server){$('receiverStatus').textContent='ไม่พบที่อยู่เซิร์ฟเวอร์';return}
+ consented=true;
+ show('receiver');
+ $('receiverTools').classList.remove('hidden');
+ $('consent').disabled=true;
+ $('receiverStatus').textContent='คุณยินยอมแล้ว กำลังเชื่อมต่อ';
+ try{wsConnect(server,'receiver')}
+ catch(e){$('receiverStatus').textContent=e.message}
+};
+
+$('leave').onclick=async()=>{
+ consented=false;
+ stopSound();
+ if(navigator.vibrate)navigator.vibrate(0);
+ if(torchTrack){
+  try{torchTrack.stop()}catch{}
+  torchTrack=null;
+ }
+ if(ws){ws.close();ws=null}
+ $('receiverTools').classList.add('hidden');
+ $('consent').disabled=false;
+ $('receiverStatus').textContent='ยกเลิกความยินยอมแล้ว';
+};
+
+$('stopSound').onclick=()=>{
+ stopSound();
+ $('incoming').textContent='หยุดเสียงแล้ว';
+};
+
+function send(command){
+ if(ws&&ws.readyState===1){
+  ws.send(JSON.stringify({type:'command',command}));
+ }else{
+  $('controllerStatus').textContent='ยังไม่ได้เชื่อมต่อ';
+ }
+}
+
+$('sendMessage').onclick=()=>{
+ const t=$('message').value.trim();
+ if(t)send({action:'message',text:t.slice(0,300)});
+};
+
+document.querySelectorAll('[data-cmd]').forEach(b=>{
+ b.onclick=()=>send({action:b.dataset.cmd});
+});
+
 async function handleCommand(c){
  if(!c||typeof c.action!=='string')return;
- if(c.action==='message') $('incoming').textContent='ข้อความ: '+String(c.text||'').slice(0,300);
- if(c.action==='sound'){try{const ctx=new AudioContext(),o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=660;g.gain.value=.12;o.start();setTimeout(()=>{o.stop();ctx.close()},350);}catch{$('incoming').textContent='เบราว์เซอร์ไม่อนุญาตเสียง';}}
- if(c.action==='vibrate'){if(navigator.vibrate)navigator.vibrate([250,180,250,180,250]);else $('incoming').textContent='อุปกรณ์นี้ไม่รองรับการสั่น';}
- if(c.action==='torch'){if(torchTrack){torchOn=!torchOn;try{await torchTrack.applyConstraints({advanced:[{torch:torchOn}]});}catch{$('incoming').textContent='ควบคุมไฟฉายไม่ได้บนอุปกรณ์นี้';}}else $('incoming').textContent='กรุณากดอนุญาตใช้งานไฟฉายก่อน';}
- if(c.action==='game'){$('gameArea').classList.remove('hidden');taps=0;$('gameCount').textContent='0 / 5';}
+
+ if(c.action==='message'){
+  $('incoming').textContent='ข้อความ: '+String(c.text||'').slice(0,300);
+ }
+
+ if(c.action==='sound')playAlert();
+
+ if(c.action==='vibrate'){
+  if(navigator.vibrate){
+   navigator.vibrate([250,180,250,180,250]);
+   $('incoming').textContent='สั่น 3 ครั้งแล้ว';
+  }else $('incoming').textContent='อุปกรณ์นี้ไม่รองรับการสั่น';
+ }
+
+ if(c.action==='torch'){
+  if(torchTrack){
+   torchOn=!torchOn;
+   try{
+    await torchTrack.applyConstraints({advanced:[{torch:torchOn}]});
+   }catch{
+    $('incoming').textContent='อุปกรณ์นี้ควบคุมไฟฉายไม่ได้';
+   }
+  }else $('incoming').textContent='กรุณาอนุญาตใช้งานไฟฉายก่อน';
+ }
+
+ if(c.action==='game'){
+  $('gameArea').classList.remove('hidden');
+  taps=0;$('gameCount').textContent='0 / 5';
+ }
 }
-$('enableTorch').onclick=async()=>{try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});torchTrack=stream.getVideoTracks()[0];$('receiverStatus').textContent='อนุญาตกล้องแล้ว หากอุปกรณ์รองรับจะควบคุมไฟฉายได้';}catch{$('receiverStatus').textContent='ไม่ได้รับอนุญาตกล้อง/ไฟฉาย';}};
-$('gameTap').onclick=()=>{taps++;$('gameCount').textContent=taps+' / 5';if(taps>=5){$('gameCount').textContent='สำเร็จ!';$('gameArea').classList.add('hidden');}};
-if(params.get('role')==='receiver'){show('receiver');$('receiverIntro').textContent=room?'ห้อง: '+room+' — กดยินยอมเมื่อพร้อมเท่านั้น':'ไม่พบรหัสห้อง';$('consent').disabled=!room;}
-</script></body></html>
+
+$('enableTorch').onclick=async()=>{
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+  torchTrack=stream.getVideoTracks()[0];
+  $('receiverStatus').textContent='อนุญาตกล้องแล้ว';
+ }catch{
+  $('receiverStatus').textContent='ไม่ได้รับอนุญาตกล้องหรืออุปกรณ์ไม่รองรับ';
+ }
+};
+
+$('gameTap').onclick=()=>{
+ taps++;
+ $('gameCount').textContent=taps+' / 5';
+ if(taps>=5){
+  $('gameCount').textContent='สำเร็จ!';
+  $('gameArea').classList.add('hidden');
+ }
+};
+
+if(params.get('role')==='receiver'){
+ show('receiver');
+ $('receiverIntro').textContent=room?'ห้อง: '+room+' — กดยินยอมเมื่อพร้อมเท่านั้น':'ไม่พบรหัสห้อง';
+ $('consent').disabled=!room;
+}
+</script>
+</body>
+</html>
