@@ -65,6 +65,8 @@ a{color:#9ec5ff;overflow-wrap:anywhere}
 <button id="consent">ยินยอมและเข้าร่วม</button>
 <div class="status" id="receiverStatus">ยังไม่ได้ยินยอม</div>
 <div id="receiverTools" class="hidden">
+<button id="enableSound">เปิดใช้งานเสียง</button>
+<button class="secondary" id="testSound">ทดสอบเสียง</button>
 <button class="secondary" id="stopSound">หยุดเสียง</button>
 <button class="secondary" id="leave">ยกเลิกความยินยอม / ออกจากห้อง</button>
 <div class="status" id="incoming">รอคำสั่ง…</div>
@@ -89,6 +91,7 @@ let taps=0;
 
 const randomRoom=()=>crypto.getRandomValues(new Uint8Array(12))
 .reduce((s,b)=>s+b.toString(16).padStart(2,'0'),'');
+
 function show(which){
  ['start','controller','receiver'].forEach(x=>
   $(x).classList.toggle('hidden',x!==which)
@@ -101,42 +104,77 @@ function stopSound(){
   try{activeOscillator.stop()}catch{}
   activeOscillator=null;
  }
- if(audioContext){
-  try{audioContext.close()}catch{}
-  audioContext=null;
+}
+
+async function enableSound(){
+ try{
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(!AudioCtx)throw new Error('ไม่รองรับเสียง');
+
+  if(!audioContext||audioContext.state==='closed'){
+   audioContext=new AudioCtx();
+  }
+
+  await audioContext.resume();
+
+  const o=audioContext.createOscillator();
+  const g=audioContext.createGain();
+  g.gain.value=0.001;
+  o.connect(g);
+  g.connect(audioContext.destination);
+  o.start();
+  o.stop(audioContext.currentTime+0.05);
+
+  $('incoming').textContent='เปิดใช้งานเสียงแล้ว';
+ }catch(e){
+  $('incoming').textContent='เปิดเสียงไม่สำเร็จ กรุณาลองใหม่';
  }
 }
 
 function playAlert(){
  stopSound();
- try{
-  audioContext=new AudioContext();
-  let count=0;
-  function beep(){
-   if(!audioContext||!consented)return;
-   if(count>=3){stopSound();return}
-   count++;
-   const o=audioContext.createOscillator();
-   const g=audioContext.createGain();
-   activeOscillator=o;
-   o.frequency.value=660;
-   g.gain.value=0.12;
-   o.connect(g);
-   g.connect(audioContext.destination);
-   o.start();
-   o.stop(audioContext.currentTime+0.2);
-   o.onended=()=>{
-    if(activeOscillator===o)activeOscillator=null;
-    if(count<3)stopTimer=setTimeout(beep,180);
-    else stopSound();
-   };
-  }
-  beep();
-  $('incoming').textContent='กำลังส่งเสียงแจ้งเตือน';
- }catch{
-  stopSound();
-  $('incoming').textContent='เบราว์เซอร์ไม่อนุญาตเสียง';
+
+ if(!audioContext||audioContext.state!=='running'){
+  $('incoming').textContent='กรุณากดเปิดใช้งานเสียงก่อน';
+  return;
  }
+
+ let count=0;
+
+ function beep(){
+  if(!audioContext||!consented)return;
+
+  if(count>=3){
+   stopSound();
+   $('incoming').textContent='ส่งเสียงแจ้งเตือนเสร็จแล้ว';
+   return;
+  }
+
+  count++;
+  const o=audioContext.createOscillator();
+  const g=audioContext.createGain();
+
+  activeOscillator=o;
+  o.frequency.value=660;
+  g.gain.value=0.12;
+  o.connect(g);
+  g.connect(audioContext.destination);
+
+  o.onended=()=>{
+   if(activeOscillator===o)activeOscillator=null;
+   if(count<3)stopTimer=setTimeout(beep,180);
+   else{
+    stopSound();
+    $('incoming').textContent='ส่งเสียงแจ้งเตือนเสร็จแล้ว';
+   }
+  };
+
+  o.start();
+  o.stop(audioContext.currentTime+0.2);
+ }
+
+ beep();
+ $('incoming').textContent='กำลังเล่นเสียงแจ้งเตือน';
 }
 
 function wsConnect(server,role){
@@ -254,9 +292,19 @@ $('consent').onclick=()=>{
  }
 };
 
+$('enableSound').onclick=enableSound;
+$('testSound').onclick=async()=>{
+ await enableSound();
+ if(audioContext&&audioContext.state==='running')playAlert();
+};
+
 $('leave').onclick=()=>{
  consented=false;
  stopSound();
+ if(audioContext){
+  audioContext.close();
+  audioContext=null;
+ }
  if(navigator.vibrate)navigator.vibrate(0);
  if(ws){ws.close();ws=null}
  $('receiverTools').classList.add('hidden');
